@@ -26,11 +26,11 @@
 			]
 		},
 		{
-			"Name": "ModelContextProtocol",
+			"Name": "MCPClientToolset",
 			"Enabled": true
 		},
 		{
-			"Name": "EditorToolset",
+			"Name": "ModelContextProtocol",
 			"Enabled": true
 		},
 		{
