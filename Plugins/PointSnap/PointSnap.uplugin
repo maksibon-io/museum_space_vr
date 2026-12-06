@@ -1,15 +1,15 @@
 {
 	"FileVersion": 3,
-	"Version": 2,
-	"VersionName": "2.0",
+	"Version": 1,
+	"VersionName": "1.0",
 	"FriendlyName": "PointSnap",
-	"Description": "Modular Point-to-Point Snapping Component System for VR and Desktop",
+	"Description": "Modular Point-to-Point Snapping Component System for VR",
 	"Category": "Gameplay",
-	"CreatedBy": "Antigravity",
-	"CreatedByURL": "",
-	"DocsURL": "",
+	"CreatedBy": "NekrasovLE",
+	"CreatedByURL": "https://www.fab.com/sellers/NekrasovLE",
+	"DocsURL": "https://nekrasovle.github.io/docs/",
 	"MarketplaceURL": "",
-	"SupportURL": "",
+	"SupportURL": "https://github.com/NekrasovLE/PointSnapDemo/issues",
 	"EngineVersion": "5.8.0",
 	"CanContainContent": true,
 	"Installed": true,
@@ -21,6 +21,14 @@
 			"PlatformAllowList": [
 				"Win64",
 				"Android"
+			]
+		},
+		{
+			"Name": "PointSnapEditor",
+			"Type": "Editor",
+			"LoadingPhase": "PostEngineInit",
+			"PlatformAllowList": [
+				"Win64"
 			]
 		}
 	]

@@ -1,3 +1,5 @@
+// Copyright 2026 NekrasovLE. All Rights Reserved.
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -131,10 +133,6 @@ public:
 	void PlayHapticFeedback(UHapticFeedbackEffect_Base* HapticEffect);
 
 public:
-	/** Global registry of all active snap sockets in the world (for high-speed candidate search without world iteration) */
-	static TArray<TWeakObjectPtr<USnapSocketComponent>> GlobalSnapSockets;
-	static const TArray<TWeakObjectPtr<USnapSocketComponent>>& GetAllSnapSockets() { return GlobalSnapSockets; }
-
 	virtual void OnComponentCreated() override;
 	virtual void OnRegister() override;
 	virtual void OnUnregister() override;

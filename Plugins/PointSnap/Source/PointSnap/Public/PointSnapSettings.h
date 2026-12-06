@@ -1,3 +1,5 @@
+// Copyright 2026 NekrasovLE. All Rights Reserved.
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -18,9 +20,6 @@ class POINTSNAP_API UPointSnapSettings : public UDeveloperSettings
 
 public:
 	UPointSnapSettings();
-
-	virtual FName GetCategoryName() const override { return FName(TEXT("Plugins")); }
-	virtual FName GetSectionName() const override { return FName(TEXT("PointSnap")); }
 
 	/** Default socket profile assigned/used when a socket component has no explicit SocketProfile */
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category="Defaults")

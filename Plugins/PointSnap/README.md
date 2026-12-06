@@ -1,114 +1,118 @@
-# PointSnap (Unreal Engine 5.8)
+# PointSnap v1.0 (Unreal Engine 5.8 — VR)
 
-**PointSnap** — система модульной стыковки деталей для VR и Desktop. Превращает отдельные физические акторы в единую конструкцию с плавным притягиванием, призраком-подсказкой (Ghost Preview), разборкой натяжением двумя руками (в стиле *Half-Life: Alyx*), живым деревом сборки и передачей сигналов между деталями.
+**PointSnap** is a modular point-to-point snapping and assembly system built for **Unreal Engine 5.8 VR** (OpenXR, Meta Quest, and PCVR). It turns individual physics-enabled actors into cohesive multi-part assemblies with smooth magnetic snapping, Ghost Previews, two-handed tension disassembly, and live assembly validation.
 
----
-
-## Быстрый старт (за 4 шага)
-
-1. **Профиль сокета (`USnapSocketProfile`)**  
-   Создайте Data Asset (`Miscellaneous → Data Asset → PointSnap Socket Profile`) или используйте дефолтный `/PointSnap/DA_DefaultSocketProfile`. В профиле задаются радиус захвата, углы, вращение, вид призрака и звуки/вибрация.
-2. **Компоненты на акторе**  
-   - Добавьте `USnapControllerComponent` (отвечает за захват, призраки, физику и дерево).
-   - Добавьте один или несколько `USnapSocketComponent` в нужные точки. Ось **+X** сокета должна смотреть **наружу**, навстречу ответному сокету.
-   - Выберите `SocketProfile` и роль (`Plug` / `Receiver` для направленных профилей).
-3. **Совместимость сокетов**  
-   - Одинаковые профили (`ProfileA == ProfileB`) стыкуются автоматически.
-   - Для разных профилей откройте **Project Settings → Plugins → PointSnap** (или ассет `USnapInteractionMatrix`) и включите нужную ячейку в 2D-таблице.
-4. **Стационарные базы (верстак, стенд, стена)**  
-   Акторы с `Mobility != Movable` (`Static` / `Stationary`) определяются как неподвижная база автоматически. Для подвижного актора, который всегда должен быть корнем, включите `bIsAssemblyBase = true`.
+> **Full Online Documentation:** [https://nekrasovle.github.io/docs/](https://nekrasovle.github.io/docs/)
 
 ---
 
-## Основные элементы плагина
+## Quick Start (4 Steps)
 
-### 1. `USnapSocketProfile` — тип и физика сокета
-Единый источник настроек для всех сокетов одного типа (изменения в Data Asset сразу обновляют сокеты в открытом редакторе):
-- **Identification**: `bIsDirectional` — направленный (`Plug` ↔ `Receiver`) или двусторонний (`Bidirectional`).
-- **Geometry & Magnetics**: `SnapRadius` (по умолчанию `10 см`), `SearchRadius` (`20 см`), `AngleToleranceDegrees` (`45°`), `RollMode`:
-  - `Fixed` — жёсткая ориентация (крылья, прицелы, рельсы).
-  - `Stepped` — дискретный поворот вокруг оси с шагом `360° / RollSnapSteps` (например, `4` = шаг 90° для балок).
-  - `Free360` — свободное вращение вокруг оси (трубы, шланги, стержни).
-- **Ghost**: `GhostMode`, размеры цилиндра, `GhostScale`, материалы призрака:
-  - `Cylinder` — процедурный цилиндр-подсказка в точке сокета.
-  - `MeshGhost` — силуэт меша стыкуемой детали.
-  - `None` — призрак отключён (удобно, если делаете свой визуал через события `OnSnapCandidateChanged` / `OnSnapProximityChanged`).
-- **Default Feedback**: дефолтные `DefaultSnapSound`, `DefaultDetachSound`, `DefaultSnapHaptic`, `DefaultDetachHaptic`.
-
-### 2. `UPointSnapSettings` и `USnapInteractionMatrix`
-Путь: **Project Settings → Plugins → PointSnap**.
-- **Defaults**: глобальные дефолты для всех контроллеров (`DefaultSnapDuration`, `DefaultDetachTensionDistance`, `bDefaultGrabAttachedPartPicksUpAssembly`, `bDefaultEnableTensionDisassembly`, `bDefaultPreserveInitialPhysicsState`, `DefaultSocketProfile`).
-- **Ghost Preview**: `bDefaultShowGhostPreview`, `bShowAllAvailableGhosts`, `MaxVisibleGhosts`, `GhostPreviewMaxDistance`.
-- **2D-матрица**: таблица `[Профиль А × Профиль Б]`, где можно разрешить/запретить стык и задать свои `DetachTensionDistance`, звуки и виброотклик для конкретной пары.
-
-### 3. `USnapSocketComponent` — порт на детали
-- **Socket**: `SocketProfile`, `SocketRole` (скрыт, если профиль двусторонний).
-- **Debug**: `bShowGhost` (доступно при `GhostMode == Cylinder`), параметры 3D-стрелочки в редакторе (`bDrawArrow`, `ArrowSize`, `ArrowColor`), сферы радиусов и конус углов.
-- **Events**:
-  - `OnSnapSocketConnected(USnapSocketComponent* ConnectedSocket)`
-  - `OnSnapSocketDisconnected()`
-
-### 4. `USnapControllerComponent` — контроллер детали
-- **Controller**: `bIsAssemblyBase` — явно помечает деталь как неподвижную базу (статичные объекты определяются сами).
-- **Controller|Overrides**: локальные переопределения глобальных настроек (`bOverride_*` галочками) для `SnapDuration`, `bShowGhostPreview`, `bGrabAttachedPartPicksUpAssembly`, `bEnableTensionDisassembly`, `bPreserveInitialPhysicsState`.
-- **Assembly**: `bEnableAssemblyTracking`, `ValidationMode` (`AllSocketsOccupied` / `RequiredSocketsOccupied`), `RequiredSocketNames` (с выпадающим списком имён сокетов).
+1. **Create or Pick a Socket Profile (`USnapSocketProfile`)**  
+   Create a Data Asset (**Miscellaneous → Data Asset → PointSnap Socket Profile**) or use the included `/PointSnap/DA_DefaultSocketProfile`. Profiles define snap radii, angle tolerance, roll behavior, ghost preview style, and default audio/haptics.
+2. **Add Components to Your Actor**  
+   - Add a `USnapControllerComponent` to the actor (manages grab state, snapping interpolation, ghost previews, physics, and assembly tracking).
+   - Add one or more `USnapSocketComponent` instances at your connection points. Align each socket's **`+X` arrow** pointing **outward**, directly toward the mating socket.
+   - Assign a `SocketProfile` and, for directional profiles, set the role (`Plug` or `Receiver`).
+3. **Configure Compatibility in the 2D Interaction Matrix**  
+   - Identical profiles (`ProfileA == ProfileB`) are compatible automatically.
+   - To connect different profiles, open **Project Settings → Plugins → PointSnap** (or your `USnapInteractionMatrix` asset) and enable the corresponding cell in the 2D grid.
+4. **Mark Stationary Bases (Optional)**  
+   Actors with `Mobility != Movable` (`Static` or `Stationary`—such as workbenches, mounts, or walls) are automatically treated as immovable assembly bases. For a movable actor that should always act as an assembly root, set `bIsAssemblyBase = true` on its `USnapControllerComponent`.
 
 ---
 
-## События и данные для разработки (Blueprint / C++)
+## Core Architecture
 
-### События на `USnapControllerComponent`
-| Событие | Параметры | Зачем нужно |
+### `USnapSocketProfile`
+A shared Data Asset defining the behavior of a socket type (edits propagate immediately in the editor):
+- **Identification:** `bIsDirectional` — switches between directional (`Plug` ↔ `Receiver`) and `Bidirectional` snapping.
+- **Geometry & Magnetics:** `SnapRadius` (default `10 cm`), `SearchRadius` (default `20 cm`), `AngleToleranceDegrees` (default `45°`), and `RollMode`:
+  - `Fixed` — locked roll alignment (rails, wings, optics).
+  - `Stepped` — discrete roll increments of `360° / RollSnapSteps` (e.g. `4` for 90° structural beams).
+  - `Free360` — unrestricted roll around the connection axis (pipes, hoses, rods).
+- **Ghost Preview:** `GhostMode` (`Cylinder`, `MeshGhost`, or `None`), cylinder dimensions, `GhostScale`, and ghost materials. Choose `None` if you drive custom visuals via `OnSnapCandidateChanged` / `OnSnapProximityChanged`.
+- **Default Feedback:** `DefaultSnapSound`, `DefaultDetachSound`, `DefaultSnapHaptic`, and `DefaultDetachHaptic`.
+
+### `UPointSnapSettings` & `USnapInteractionMatrix`
+Configured under **Project Settings → Plugins → PointSnap**:
+- **Global Defaults:** Project-wide defaults for `DefaultSnapDuration`, `DefaultDetachTensionDistance`, `bDefaultGrabAttachedPartPicksUpAssembly`, `bDefaultEnableTensionDisassembly`, `bDefaultPreserveInitialPhysicsState`, and `DefaultSocketProfile`.
+- **Ghost Preview Controls:** `bDefaultShowGhostPreview`, `bShowAllAvailableGhosts`, `MaxVisibleGhosts`, and `GhostPreviewMaxDistance`.
+- **2D Interaction Matrix (`USnapInteractionMatrix`):** A `[Profile A × Profile B]` grid to allow or block cross-profile connections and override `DetachTensionDistance`, audio, and haptics per pair.
+
+### `USnapSocketComponent`
+Represents a single connection port on an actor:
+- **Socket:** `SocketProfile` and `SocketRole` (hidden for bidirectional profiles).
+- **Editor Visualization:** 3D `+X` direction arrow (`bDrawArrow`, `ArrowSize`, `ArrowColor`), radius spheres, alignment cone, and `bShowGhost` (when `GhostMode == Cylinder`).
+- **Socket Events:** `OnSnapSocketConnected(USnapSocketComponent* ConnectedSocket)` and `OnSnapSocketDisconnected()`.
+
+### `USnapControllerComponent`
+The per-actor controller coordinating snapping, physics, and assembly state:
+- **Smart Tick:** Automatically activates ticking only while the actor is grabbed, interpolating into a snap, or experiencing detach tension—idle parts incur zero per-frame tick cost.
+- **Dynamic Scale Preservation:** Preserves an actor's original world scale cleanly when attaching to scaled parents and detaching back into the world.
+- **Per-Actor Overrides:** `bIsAssemblyBase` and `bOverride_*` toggles for `SnapDuration`, `bShowGhostPreview`, `bGrabAttachedPartPicksUpAssembly`, `bEnableTensionDisassembly`, and `bPreserveInitialPhysicsState`.
+- **Assembly Tracking:** Enable `bEnableAssemblyTracking` on a root or sub-assembly actor and configure `ValidationMode` (`AllSocketsOccupied` or `RequiredSocketsOccupied`) along with `RequiredSocketNames` to receive completion and breakage events.
+
+### `UPointSnapWorldSubsystem`
+A per-world `UWorldSubsystem` that maintains the active `USnapSocketComponent` registry. Because socket registration is scoped to each `UWorld` with automatic cleanup on deinitialization, PointSnap is safe across **PIE sessions**, **multi-world setups**, and **Seamless Travel**.
+
+---
+
+## Grab Integration
+
+PointSnap supports three grab integration methods, evaluated in priority order:
+
+1. **`ISnapGrabbableInterface` *(Recommended)***  
+   Implement `ISnapGrabbableInterface` in C++ or Blueprint on the grabbable actor or any of its `UActorComponent`s:
+   - `IsSnapGrabbed()` — returns `true` while held by a VR hand/controller.
+   - `GetSnapGrabbingHand()` — returns the holding hand identifier (e.g., `"Left"` or `"Right"`).
+   - `GetSnapGrabAttachComponent()` — optional `USceneComponent` (such as a `MotionControllerComponent`) to re-attach the actor to when detaching from a socket.
+   - If you add a grab component dynamically after `BeginPlay`, call `RefreshGrabComponents()` on the actor's `USnapControllerComponent`.
+2. **Unreal VR Template Fallback (`BP_GrabComponent`)**  
+   Works out of the box with the standard VR Template `BP_GrabComponent` by automatically reading `bIsHeld`, `GetHeldByHand`, and `motionControllerRef`.
+3. **Manual Notifications**  
+   Drive grab state directly from your own VR interaction system by calling `NotifyGrabbed()` and `NotifyDropped()` on `USnapControllerComponent` from Blueprint or C++.
+
+---
+
+## Blueprint & C++ Events (`USnapControllerComponent`)
+
+| Event | Parameters | Description |
 |---|---|---|
-| `OnSnapCandidateChanged` | `bHasCandidate`, `CandidateTransform`, `HeldSocket`, `TargetSocket` | Появился/пропал подходящий сокет рядом. Через сокеты можно сразу узнать их профили (`GetEffectiveProfile()`). |
-| `OnSnapProximityChanged` | `ProximityAlpha` (`0..1`), `bCanSnap`, `HeldSocket`, `TargetSocket` | Степень близости к центру целевого сокета внутри `SnapRadius` (`0.0` на границе и дальше, `1.0` в центре). |
-| `OnSnapCompleted` | `HeldSocket`, `TargetSocket` | Деталь зафиксировалась в целевом сокете (`TargetSocket` — сокет принимающего актора). |
-| `OnSnapDetached` | *(без параметров)* | Деталь отсоединилась от сокета. |
-| `OnSnapTensionChanged` | `TensionAlpha` (`0..1`) | Прогресс натяжения при разборке двумя руками или отрыве от базы. |
-| `OnSubAssemblyCompleted` | `SubAssemblyActor`, `ConnectedParts` | Собраны все обязательные сокеты локального узла. |
-| `OnFullAssemblyCompleted` | `RootAssemblyActor`, `AllConnectedParts` | Собрана вся конструкция целиком (на корне с `bEnableAssemblyTracking = true`). |
-| `OnAssemblyBroken` | `RootActor`, `DetachedPart` | Из собранной конструкции вытащили деталь. |
-
-### Полезные `BlueprintReadOnly` свойства и функции
-- **Состояние на `USnapControllerComponent`**: `bIsHeld`, `bHasCandidate`, `bCanSnap`, `SnapProximityAlpha`, `bIsInterpolating`, `bIsSnapped`, `bIsTwoHandedTensionActive`, `bIsFullyAssembled`, `CandidateHeldSocket`, `CandidateTargetSocket`, `DesiredSnapTransform`, `HoldingHandSource`, `AssemblyTree`.
-- **Геттеры на контроллере**: `IsEffectivelyBase()`, `GetEffective*()`, `GetAllConnectedAssemblyParts()`, `GetAssemblyRoot()`, `GetGhostActor()`, `GetSmoothedMovementSpeed()`.
-- **Навигация по графу и шина сигналов (`UPointSnapFunctionLibrary`)**:
-  - `GetAssemblyTree` / `GetMyAssemblyPosition` — дерево конструкции и позиция детали (`BranchIndex`, `Depth`, `ParentPart`, `ChildParts`, `bIsLeaf`, `bIsRoot`).
-  - `GetConnectedPartAtPort(Actor, PortName)` — соседний актор на конкретном сокете.
-  - `GetConnectionDegree(Actor)` — число занятых сокетов (`1` = тупик/лист, `2` = сегмент, `>2` = развилка/хаб).
-  - `GetLinearChainFromBranch` / `FindPathBetween` — упорядоченная цепочка деталей (для рельсов, труб, сплайнов) и кратчайший путь между двумя деталями.
-  - `PropagateAssemblySignal(StartActor, SignalName, SignalStrength, Payload)` — рассылает сигнал по всей сборке в акторы с интерфейсом `ISnapAssemblyPartInterface` (`OnReceiveAssemblySignal`). Защита от циклов встроена.
-
-### Как выбирается корень и обрабатываются кольца (`FSnapAssemblyTree`)
-Корень конструкции (`ResolveLogicalAssemblyRoot` / `GetAssemblyRoot`) выбирается детерминированно по приоритету:
-1. Стационарная база (`IsEffectivelyBase()` — `Mobility != Movable` или `bIsAssemblyBase = true`).
-2. Деталь с `bEnableAssemblyTracking = true` (главный каркас/шасси).
-3. Хаб с максимальным числом подключённых сокетов.
-4. Детерминированный fallback для цепочек одинаковых деталей (например, рельсов или труб).
-
-Замкнутые контуры (кольца рельсов, циклические трубопроводы) автоматически распознаются: замыкающие связи сохраняются в `AssemblyTree.LoopClosingConnections`, поэтому обход дерева и рассылка сигналов никогда не зацикливаются.
+| `OnSnapCandidateChanged` | `bHasCandidate`, `CandidateTransform`, `HeldSocket`, `TargetSocket` | Fires when a valid target socket enters or leaves candidate range. |
+| `OnSnapProximityChanged` | `ProximityAlpha` (`0..1`), `bCanSnap`, `HeldSocket`, `TargetSocket` | Reports normalized proximity within `SnapRadius` (`0.0` at edge, `1.0` at center). |
+| `OnSnapCompleted` | `HeldSocket`, `TargetSocket` | Fires when the held actor finishes snapping into `TargetSocket`. |
+| `OnSnapDetached` | *(none)* | Fires when the actor detaches from its connected socket. |
+| `OnSnapTensionChanged` | `TensionAlpha` (`0..1`) | Reports normalized pull progress during two-handed or base-pull disassembly. |
+| `OnSubAssemblyCompleted` | `SubAssemblyActor`, `ConnectedParts` | Fires when a local sub-assembly satisfies its socket validation rules. |
+| `OnFullAssemblyCompleted` | `RootAssemblyActor`, `AllConnectedParts` | Fires on the tracked root (`bEnableAssemblyTracking = true`) when the entire assembly is complete. |
+| `OnAssemblyBroken` | `RootActor`, `DetachedPart` | Fires when a part is detached from a completed assembly. |
 
 ---
 
-## Практические сценарии
+## Troubleshooting & FAQ
 
-- **Модульный дрон / техника**: на шасси включите `bEnableAssemblyTracking = true`, `ValidationMode = RequiredSocketsOccupied` и перечислите сокеты в `RequiredSocketNames`. По событию `OnFullAssemblyCompleted` разрешите взлёт, а газ/команды рассылайте через `PropagateAssemblySignal(Chassis, "Flight.Throttle", Throttle)`.
-- **Рельсы и сплайны**: на концах рельс поставьте двусторонние сокеты (`bIsDirectional = false`, `RollMode = Fixed`). Маршрут от станции А до Б строится через `FindPathBetween(StationA, StationB, OutPath)` или `GetLinearChainFromBranch`, а сигналы светофорам рассылаются через `PropagateAssemblySignal`.
-- **Трубопроводы и кабели**: насос/стенд пометьте как базу (`Static` или `bIsAssemblyBase = true`), сокетам труб задайте `RollMode = Free360`. Незаглушенные концы находятся проверкой `GetConnectionDegree(Part) == 1`, давление подаётся через `PropagateAssemblySignal`, а при выдёргивании трубы `OnAssemblyBroken` сразу отключает подачу.
+**Why aren't two sockets snapping together?**  
+Verify that both actors have a `USnapControllerComponent`, the held actor is reporting grab state (`IsSnapGrabbed()` / `NotifyGrabbed()`), the sockets are within `SnapRadius` and `AngleToleranceDegrees`, and neither socket is already occupied.
+
+**My part snaps backwards or sideways. How should sockets be oriented?**  
+Each `USnapSocketComponent`'s local **`+X` axis** (the editor arrow) must point **outward** from the surface, facing the incoming socket. During a snap, the two sockets' `+X` axes align anti-parallel (head-to-head).
+
+**Two sockets with the same profile still won't snap—why?**  
+If `bIsDirectional` is enabled on the `USnapSocketProfile`, one socket must be set to `Plug` and the other to `Receiver`. Two `Plug`s or two `Receiver`s will not snap together.
+
+**Why won't sockets with different `USnapSocketProfile` assets snap?**  
+Cross-profile snapping is disabled by default. Open **Project Settings → Plugins → PointSnap**, locate the **2D Interaction Matrix**, and enable the cell intersecting the two profiles.
+
+**My workbench or wall moves when I attach or pull a part from it.**  
+Set the base actor's root component `Mobility` to `Static` or `Stationary` (`Mobility != Movable`), or enable `bIsAssemblyBase = true` on its `USnapControllerComponent`.
+
+**I spawn or attach my grab component at runtime and PointSnap doesn't detect grabs.**  
+`USnapControllerComponent` caches grab components during `BeginPlay`. After dynamically adding a component that implements `ISnapGrabbableInterface` (or `BP_GrabComponent`), call `RefreshGrabComponents()` on the controller.
 
 ---
 
-## Сборка и автотесты
+## Documentation & Support
 
-Плагин покрыт **34 автоматическими тестами** (`PointSnapTests.cpp` и `PointSnapM7StressTests.cpp`).
-
-Сборка (при закрытом Unreal Editor):
-```powershell
-& "D:\UnrealEngine\UE_5.8\Engine\Build\BatchFiles\Build.bat" PointSnapDemoEditor Win64 Development "d:\Projects\Unreal_Projects\_Work\VRUnreal\PointSnapDemo.uproject" -WaitMutex -NoHotReload
-```
-
-Запуск всех тестов в headless-режиме:
-```powershell
-& "D:\UnrealEngine\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "d:\Projects\Unreal_Projects\_Work\VRUnreal\PointSnapDemo.uproject" -ExecCmds="Automation RunTests PointSnap; Quit" -TestExit="Automation Test Queue Empty" -stdout -nosplash -nullrhi -unattended
-```
-*(Ожидаемый результат: 34 passed, 0 failed, Exit Code: 0)*
+For full API references, setup walkthroughs, and advanced guides, visit:  
+**[https://nekrasovle.github.io/docs/](https://nekrasovle.github.io/docs/)**

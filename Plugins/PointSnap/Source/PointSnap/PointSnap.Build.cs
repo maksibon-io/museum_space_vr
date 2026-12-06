@@ -1,3 +1,5 @@
+// Copyright 2026 NekrasovLE. All Rights Reserved.
+
 using UnrealBuildTool;
 
 public class PointSnap : ModuleRules
@@ -5,7 +7,6 @@ public class PointSnap : ModuleRules
 	public PointSnap(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
-		bUsePrecompiled = true;
 
 		PublicDependencyModuleNames.AddRange(
 			new string[]
@@ -20,8 +21,7 @@ public class PointSnap : ModuleRules
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"RenderCore",
-				"RHI"
+				"RenderCore"
 			}
 		);
 
@@ -30,12 +30,6 @@ public class PointSnap : ModuleRules
 			PrivateDependencyModuleNames.AddRange(
 				new string[]
 				{
-					"UnrealEd",
-					"BlueprintGraph",
-					"Slate",
-					"SlateCore",
-					"PropertyEditor",
-					"InputCore",
 					"AssetRegistry"
 				}
 			);

@@ -1,7 +1,10 @@
+// Copyright 2026 NekrasovLE. All Rights Reserved.
+
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Templates/PimplPtr.h"
 #include "SnapSocketComponent.h"
 #include "SnapControllerComponent.generated.h"
 
@@ -10,6 +13,8 @@ class UStaticMeshComponent;
 class AStaticMeshActor;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
+class FSnapGrabBridge;
+class FSnapGhostPreviewManager;
 
 struct FSnapCandidateSlot
 {
@@ -193,6 +198,7 @@ class POINTSNAP_API USnapControllerComponent : public UActorComponent
 
 public:
 	USnapControllerComponent();
+	virtual ~USnapControllerComponent() override;
 
 	/** Deterministically resolves the logical Root actor for this entire connected assembly */
 	UFUNCTION(BlueprintCallable, Category="PointSnap|Assembly")
@@ -490,9 +496,13 @@ public:
 	UFUNCTION(BlueprintPure, Category="Controller|Handling")
 	bool HasMotionPriorityOver(const USnapControllerComponent* OtherCtrl) const;
 
+	/** Refreshes cached grab components (ISnapGrabbableInterface implementors and VR Template grab components) on the owner actor */
+	UFUNCTION(BlueprintCallable, Category="Controller|Handling")
+	void RefreshGrabComponents();
+
 	/** Accessor for the active ghost actor preview */
 	UFUNCTION(BlueprintPure, Category="Controller|Handling")
-	AStaticMeshActor* GetGhostActor() const { return GhostActor; }
+	AStaticMeshActor* GetGhostActor() const;
 
 	/** Returns the smoothed movement speed (in cm/s) */
 	UFUNCTION(BlueprintPure, Category="Controller|Handling")
@@ -514,7 +524,9 @@ protected:
 	UMaterialInterface* GetGhostMaterialAvailable();
 	UMaterialInterface* GetGhostMaterialReady();
 
+	UObject* GetActiveGrabObject() const;
 	UActorComponent* GetActiveGrabComponent() const;
+	bool HasGrabProvider() const;
 	bool CheckOwnerIsHeld() const;
 	bool CheckIsFullyAssembledInternal(TSet<const USnapControllerComponent*>& Visited) const;
 
@@ -536,25 +548,14 @@ private:
 
 	float InterpElapsed = 0.0f;
 	FTransform InterpStartTransform;
-	FVector OriginalScale = FVector::OneVector;
+	FVector PreSnapWorldScale = FVector::OneVector;
+	bool bHasPreSnapWorldScale = false;
 
-	TWeakObjectPtr<UActorComponent> CachedGrabComponent;
-	TArray<TWeakObjectPtr<UActorComponent>> CachedGrabComponents;
+	TPimplPtr<FSnapGrabBridge> GrabBridge;
+	TPimplPtr<FSnapGhostPreviewManager> GhostManager;
 
 	// Sticky target socket to prevent jitter/flickering between multiple sockets
 	TWeakObjectPtr<USnapSocketComponent> LastTargetSocket;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> DynamicAvailableMaterial;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> DynamicReadyMaterial;
-
-	UPROPERTY(Transient)
-	TObjectPtr<AStaticMeshActor> GhostActor;
-
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<AStaticMeshActor>> GhostActorsPool;
 
 	FVector LastActorLocation = FVector::ZeroVector;
 	float SmoothedMovementSpeed = 0.0f;

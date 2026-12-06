@@ -1,3 +1,5 @@
+// Copyright 2026 NekrasovLE. All Rights Reserved.
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -67,20 +69,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category="PointSnap|Matrix")
 	void RegisterProfile(const TSoftObjectPtr<USnapSocketProfile>& Profile);
 
-	/** Enables or disables interaction for a pair of socket profiles in the 2D matrix */
-	UFUNCTION(BlueprintCallable, Category="PointSnap|Matrix")
-	void SetCanInteract(const TSoftObjectPtr<USnapSocketProfile>& ProfileA, const TSoftObjectPtr<USnapSocketProfile>& ProfileB, bool bAllowed);
-
 	/** Finds or creates a mutable rule entry for the specified pair of profiles */
 	FSnapPairInteractionRule& GetOrCreateRuleMutable(const TSoftObjectPtr<USnapSocketProfile>& ProfileA, const TSoftObjectPtr<USnapSocketProfile>& ProfileB);
-
-	/** Removes an explicit rule entry for the specified pair of profiles */
-	UFUNCTION(BlueprintCallable, Category="PointSnap|Matrix")
-	void RemoveRule(const TSoftObjectPtr<USnapSocketProfile>& ProfileA, const TSoftObjectPtr<USnapSocketProfile>& ProfileB);
 
 	/** Synchronizes RegisteredProfiles from existing rules and USnapSocketProfile assets */
 	UFUNCTION(BlueprintCallable, Category="PointSnap|Matrix")
 	void SyncProfilesFromRulesAndAssets();
+
+	/** Shared helpers for profile/rule array management (used by both USnapInteractionMatrix and UPointSnapSettings) */
+	static void RegisterProfileInArray(TArray<TSoftObjectPtr<USnapSocketProfile>>& Profiles, const TSoftObjectPtr<USnapSocketProfile>& Profile);
+	static FSnapPairInteractionRule& GetOrCreateRuleInArray(TArray<TSoftObjectPtr<USnapSocketProfile>>& Profiles, TArray<FSnapPairInteractionRule>& InRules, const TSoftObjectPtr<USnapSocketProfile>& ProfileA, const TSoftObjectPtr<USnapSocketProfile>& ProfileB);
+	static void SyncProfilesInArrays(TArray<TSoftObjectPtr<USnapSocketProfile>>& Profiles, TArray<FSnapPairInteractionRule>& InRules);
 
 	/** Checks whether two socket profiles are allowed to dock/interact with each other */
 	UFUNCTION(BlueprintPure, Category="PointSnap|Matrix")
